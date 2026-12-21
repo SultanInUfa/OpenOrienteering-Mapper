@@ -37,9 +37,9 @@ if(MAPPER_APP_ID STREQUAL "default" OR NOT MAPPER_APP_ID)
 	# 'default' means 'org.openorienteering.mapper' plus suffix on custom version.
 	# Hiding the cached setting by transient variable.
 	if("${Mapper_VERSION_DISPLAY}" STREQUAL "${Mapper_VERSION}")
-		set(MAPPER_APP_ID "org.openorienteering.mapper")
+		set(MAPPER_APP_ID "org.openorienteering.mapper.custom")
 	else()
-		set(MAPPER_APP_ID "org.openorienteering.mapper.developer")
+		set(MAPPER_APP_ID "org.openorienteering.mapper.custom")
 	endif()
 endif()
 

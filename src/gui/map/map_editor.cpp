@@ -1592,7 +1592,8 @@ void MapEditorController::createMobileGUI()
 	
 	bottom_action_bar->addActionAtEnd(draw_rectangle_act, 0, col);
 	bottom_action_bar->addActionAtEnd(draw_circle_act, 1, col++);
-	
+
+	bottom_action_bar->addActionAtEnd(delete_act, 0, col);
 	//bottom_action_bar->addActionAtEnd(draw_fill_act, 0, col);
 	bottom_action_bar->addActionAtEnd(draw_text_act, 1, col++);
 	
@@ -1608,54 +1609,59 @@ void MapEditorController::createMobileGUI()
 	top_action_bar->addAction(compass_action, 0, col);
 	top_action_bar->addAction(gps_display_action, 1, col++);
 	
-	top_action_bar->addAction(gps_distance_rings_action, 0, col);
-	top_action_bar->addAction(align_map_with_north_act, 1, col++);
+	//top_action_bar->addAction(gps_distance_rings_action, 0, col);
+	//top_action_bar->addAction(align_map_with_north_act, 1, col++);
 	
-	top_action_bar->addAction(show_grid_act, 0, col);
-	top_action_bar->addAction(show_all_act, 1, col++);
+	//top_action_bar->addAction(show_grid_act, 0, col);
+	//top_action_bar->addAction(show_all_act, 1, col++);
 	
 	// Right side
 	col = 0;
 	top_action_bar->addActionAtEnd(window->getCloseAct(), 0, col);
 	top_action_bar->addActionAtEnd(top_action_bar->getOverflowAction(), 1, col++);
-	
+
 	top_action_bar->addActionAtEnd(redo_act, 0, col);
 	top_action_bar->addActionAtEnd(undo_act, 1, col++);
-	
-	top_action_bar->addActionAtEnd(touch_cursor_action, 0, col);
-	top_action_bar->addActionAtEnd(template_window_act, 1, col++);
-	
+
+	//top_action_bar->addActionAtEnd(touch_cursor_action, 0, col);
+	//top_action_bar->addActionAtEnd(template_window_act, 1, col++);
+
 	top_action_bar->addActionAtEnd(edit_tool_act, 0, col);
-	top_action_bar->addActionAtEnd(edit_line_tool_act, 1, col++);
-	
+	//top_action_bar->addActionAtEnd(edit_line_tool_act, 1, col++);
+	top_action_bar->addActionAtEnd(template_window_act, 1, col++);
+
+	//top_action_bar->addActionAtEnd(switch_symbol_act, 0, col);
 	top_action_bar->addActionAtEnd(delete_act, 0, col);
-	top_action_bar->addActionAtEnd(duplicate_act, 1, col++);
-	
-	top_action_bar->addActionAtEnd(switch_symbol_act, 0, col);
+	//top_action_bar->addActionAtEnd(duplicate_act, 1, col++);
 	top_action_bar->addActionAtEnd(fill_border_act, 1, col++);
-	
+
+	//top_action_bar->addActionAtEnd(switch_symbol_act, 0, col);
+	//top_action_bar->addActionAtEnd(fill_border_act, 1, col++);
+
 	top_action_bar->addActionAtEnd(switch_dashes_act, 0, col);
 	top_action_bar->addActionAtEnd(boolean_union_act, 1, col++);
-	
+
 	top_action_bar->addActionAtEnd(cut_tool_act, 0, col);
 	top_action_bar->addActionAtEnd(connect_paths_act, 1, col++);
-	
+
 	top_action_bar->addActionAtEnd(rotate_act, 0, col);
 	top_action_bar->addActionAtEnd(cut_hole_act, 1, col++);
-	
-	top_action_bar->addActionAtEnd(scale_act, 0, col);
+
+	//top_action_bar->addActionAtEnd(scale_act, 0, col);
+	top_action_bar->addActionAtEnd(boolean_difference_act, 0, col);
 	top_action_bar->addActionAtEnd(rotate_pattern_act, 1, col++);
-	
+
 	top_action_bar->addActionAtEnd(convert_to_curves_act, 0, col);
-	top_action_bar->addActionAtEnd(simplify_path_act, 1, col++);
-	
-	top_action_bar->addActionAtEnd(distribute_points_act, 0, col);
-	top_action_bar->addActionAtEnd(boolean_difference_act, 1, col++);
-	
+	//top_action_bar->addActionAtEnd(simplify_path_act, 1, col++);
+	top_action_bar->addActionAtEnd(switch_symbol_act, 1, col++);
+
+	//top_action_bar->addActionAtEnd(distribute_points_act, 0, col);
+	//top_action_bar->addActionAtEnd(boolean_difference_act, 1, col++);
+
 	top_action_bar->addActionAtEnd(measure_act, 0, col);
 	top_action_bar->addActionAtEnd(boolean_merge_holes_act, 1, col++);
-	
-	top_action_bar->addActionAtEnd(mappart_action, 1, col++);
+
+	//top_action_bar->addActionAtEnd(mappart_action, 1, col++);
 	if (auto* mappart_button = top_action_bar->getButtonForAction(mappart_action))
 		mappart_button->setPopupMode(QToolButton::InstantPopup);
 	
