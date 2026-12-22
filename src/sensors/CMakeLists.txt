@@ -18,6 +18,7 @@
 
 find_package(Qt5Core 5.3 REQUIRED)
 find_package(Qt5Widgets REQUIRED)
+find_package(Qt5Bluetooth REQUIRED)
 find_package(Qt5Sensors)
 find_package(Qt5Positioning)
 find_package(Qt5SerialPort)
@@ -136,6 +137,7 @@ target_link_libraries(powershell_position_source  ${POWERSHELL_POSITION_LINK_LIB
 # Mapper sensors
 
 set(MAPPER_SENSORS_SOURCES
+  ble_altimeter_client.cpp
   compass.cpp
   gps_display.cpp
   gps_temporary_markers.cpp
@@ -145,7 +147,7 @@ set(MAPPER_SENSORS_SOURCES
 
 set(MAPPER_SENSORS_DEFINITIONS
   PRIVATE
-    QT_NO_CAST_FROM_ASCII
+   # QT_NO_CAST_FROM_ASCII
     QT_NO_CAST_TO_ASCII
     QT_USE_QSTRINGBUILDER
 )
@@ -165,7 +167,7 @@ target_link_libraries(mapper-sensors
     Qt5::Gui
     Qt5::Widgets
 )
-foreach(lib Qt5::Positioning Qt5::Sensors Qt5::SerialPort Qt5::AndroidExtras)
+foreach(lib Qt5::Bluetooth Qt5::Positioning Qt5::Sensors Qt5::SerialPort Qt5::AndroidExtras)
 	if(TARGET ${lib})
 		target_link_libraries(mapper-sensors  PRIVATE ${lib})
 	endif()

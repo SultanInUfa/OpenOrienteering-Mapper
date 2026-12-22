@@ -1,22 +1,3 @@
-/*
- *    Copyright 2019 Kai Pastor
- *
- *    This file is part of OpenOrienteering.
- *
- *    OpenOrienteering is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    OpenOrienteering is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with OpenOrienteering.  If not, see <http://www.gnu.org/licenses/>.
- */
-
 #ifndef OPENORIENTEERING_SENSORS_SETTINGS_PAGE_H
 #define OPENORIENTEERING_SENSORS_SETTINGS_PAGE_H
 
@@ -24,8 +5,12 @@
 #include <QString>
 
 #include "gui/widgets/settings_page.h"
+#include "sensors/ble_altimeter_client.h"
 
 class QComboBox;
+class QLabel;
+class QListWidget;
+class QPushButton;
 class QWidget;
 
 namespace OpenOrienteering {
@@ -44,14 +29,32 @@ public:
 	void apply() override;
 	
 	void reset() override;
+
+	/// Возвращает единственный экземпляр BLE-клиента (живёт на уровне приложения)
+	static ::BleAltimeterClient* bleClient();
 	
 protected:
 	void updateWidgets();
+
+private slots:
+	void onStartScan();
+	void onStopScan();
+	void onDeviceFound(const QString& name, const QString& mac);
+	void onConnectionStateChanged(bool isConnected);
+	void onErrorOccurred(const QString& errorMessage);
 	
 private:
 	QComboBox* position_source_box = nullptr;
 	QComboBox* nmea_serialport_box = nullptr;
-	
+
+	// BLE Ровер
+	static ::BleAltimeterClient* s_bleClient;
+	QListWidget* m_deviceListWidget = nullptr;
+	QPushButton* m_scanButton = nullptr;
+	QPushButton* m_connectButton = nullptr;
+	QPushButton* m_disconnectButton = nullptr;
+	QLabel* m_statusLabel = nullptr;
+	QString m_selectedMac;
 };
 
 

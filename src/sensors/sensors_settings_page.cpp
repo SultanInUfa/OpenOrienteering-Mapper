@@ -1,33 +1,18 @@
-/*
- *    Copyright 2019-2020 Kai Pastor
- *
- *    This file is part of OpenOrienteering.
- *
- *    OpenOrienteering is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    OpenOrienteering is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with OpenOrienteering.  If not, see <http://www.gnu.org/licenses/>.
- */
-
-
 #include "sensors_settings_page.h"
 
+#include <QApplication>
 #include <QComboBox>
 #include <QFormLayout>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLatin1String>
 #include <QList>
+#include <QListWidget>
+#include <QPushButton>
 #include <QSpacerItem>
 #include <QStringList>
 #include <QVariant>
+#include <QWidget>
 
 #ifdef QT_POSITIONING_LIB
 #  include <QGeoPositionInfoSource>
@@ -42,6 +27,22 @@
 
 
 namespace OpenOrienteering {
+
+::BleAltimeterClient* SensorsSettingsPage::s_bleClient = nullptr;
+
+::BleAltimeterClient* SensorsSettingsPage::bleClient()
+{
+	if (!s_bleClient)
+	{
+		s_bleClient = new ::BleAltimeterClient(nullptr);
+		QObject::connect(qApp, &QApplication::aboutToQuit, []() {
+			delete s_bleClient;
+			s_bleClient = nullptr;
+		});
+	}
+	return s_bleClient;
+}
+
 
 SensorsSettingsPage::SensorsSettingsPage(QWidget* parent)
 : SettingsPage(parent)
@@ -67,11 +68,68 @@ SensorsSettingsPage::SensorsSettingsPage(QWidget* parent)
 	
 	form_layout->addItem(Util::SpacerItem::create(this));
 #endif
+
+	// === Раздел BLE Ровер (Альтиметр) ===
+	form_layout->addRow(Util::Headline::create(tr("BLE Ровер (Альтиметр):")));
+
+	m_scanButton = new QPushButton(tr("Поиск"), this);
+	m_scanButton->setMinimumHeight(36);
+	connect(m_scanButton, &QPushButton::clicked, this, &SensorsSettingsPage::onStartScan);
+	form_layout->addRow(m_scanButton);
+
+	m_deviceListWidget = new QListWidget(this);
+	m_deviceListWidget->setMinimumHeight(120);
+	form_layout->addRow(tr("Устройства:"), m_deviceListWidget);
+
+	connect(m_deviceListWidget, &QListWidget::itemSelectionChanged, this, [this]() {
+		const bool hasSelection = m_deviceListWidget->currentItem() != nullptr;
+		m_connectButton->setEnabled(hasSelection);
+		if (hasSelection)
+			m_selectedMac = m_deviceListWidget->currentItem()->data(Qt::UserRole).toString();
+	});
+
+	auto* button_container = new QWidget(this);
+	auto* button_row = new QHBoxLayout(button_container);
+	button_row->setContentsMargins(0, 0, 0, 0);
+
+	m_connectButton = new QPushButton(tr("Подключить"), button_container);
+	m_connectButton->setMinimumHeight(36);
+	m_connectButton->setEnabled(false);
+	connect(m_connectButton, &QPushButton::clicked, this, [this]() {
+		if (!m_selectedMac.isEmpty())
+			bleClient()->connectToDevice(m_selectedMac);
+	});
+
+	m_disconnectButton = new QPushButton(tr("Отключить"), button_container);
+	m_disconnectButton->setMinimumHeight(36);
+	m_disconnectButton->setEnabled(false);
+	connect(m_disconnectButton, &QPushButton::clicked, this, [this]() {
+		bleClient()->disconnectFromDevice();
+	});
+
+	button_row->addWidget(m_connectButton);
+	button_row->addWidget(m_disconnectButton);
+	form_layout->addRow(button_container);
+
+	m_statusLabel = new QLabel(tr("Статус: Не подключено"), this);
+	m_statusLabel->setStyleSheet(QStringLiteral("color: gray; padding: 4px;"));
+	form_layout->addRow(m_statusLabel);
+
+	// Связывание сигналов клиента
+	auto* client = bleClient();
+	connect(client, &::BleAltimeterClient::deviceFound, this, &SensorsSettingsPage::onDeviceFound);
+	connect(client, &::BleAltimeterClient::connectionStateChanged, this, &SensorsSettingsPage::onConnectionStateChanged);
+	connect(client, &::BleAltimeterClient::errorOccurred, this, &SensorsSettingsPage::onErrorOccurred);
+	// =====================================
 	
 	updateWidgets();
 }
 
-SensorsSettingsPage::~SensorsSettingsPage() = default;
+SensorsSettingsPage::~SensorsSettingsPage()
+{
+	if (m_scanButton && m_scanButton->text() == tr("Остановить поиск"))
+		bleClient()->stopScanning();
+}
 
 
 QString SensorsSettingsPage::title() const
@@ -84,7 +142,8 @@ void SensorsSettingsPage::apply()
 {
 	auto& settings = Settings::getInstance();
 	
-	settings.setPositionSource(position_source_box->currentData().toString());
+	if (position_source_box)
+		settings.setPositionSource(position_source_box->currentData().toString());
 	if (nmea_serialport_box)
 	{
 		auto const port = nmea_serialport_box->currentText().trimmed();
@@ -165,6 +224,72 @@ void SensorsSettingsPage::updateWidgets()
 	}
 #endif  // QT_SERIALPORT_LIB
 #endif  // QT_POSITIONING_LIB
+}
+
+
+void SensorsSettingsPage::onStartScan()
+{
+	m_deviceListWidget->clear();
+	m_selectedMac.clear();
+	m_connectButton->setEnabled(false);
+
+	bleClient()->startScanning();
+
+	m_scanButton->setText(tr("Остановить поиск"));
+	m_scanButton->disconnect();
+	connect(m_scanButton, &QPushButton::clicked, this, &SensorsSettingsPage::onStopScan);
+}
+
+
+void SensorsSettingsPage::onStopScan()
+{
+	bleClient()->stopScanning();
+
+	m_scanButton->setText(tr("Поиск"));
+	m_scanButton->disconnect();
+	connect(m_scanButton, &QPushButton::clicked, this, &SensorsSettingsPage::onStartScan);
+}
+
+
+void SensorsSettingsPage::onDeviceFound(const QString& name, const QString& mac)
+{
+	for (int i = 0; i < m_deviceListWidget->count(); ++i)
+	{
+		if (m_deviceListWidget->item(i)->data(Qt::UserRole).toString() == mac)
+			return;
+	}
+
+	auto* item = new QListWidgetItem(QStringLiteral("%1\n%2").arg(name, mac), m_deviceListWidget);
+	item->setData(Qt::UserRole, mac);
+	m_deviceListWidget->addItem(item);
+}
+
+
+void SensorsSettingsPage::onConnectionStateChanged(bool isConnected)
+{
+	if (isConnected)
+	{
+		m_statusLabel->setText(tr("Статус: Подключено"));
+		m_statusLabel->setStyleSheet(QStringLiteral("color: green; font-weight: bold; padding: 4px;"));
+		m_connectButton->setEnabled(false);
+		m_disconnectButton->setEnabled(true);
+		m_scanButton->setEnabled(false);
+	}
+	else
+	{
+		m_statusLabel->setText(tr("Статус: Не подключено"));
+		m_statusLabel->setStyleSheet(QStringLiteral("color: gray; padding: 4px;"));
+		m_connectButton->setEnabled(m_deviceListWidget->currentItem() != nullptr);
+		m_disconnectButton->setEnabled(false);
+		m_scanButton->setEnabled(true);
+	}
+}
+
+
+void SensorsSettingsPage::onErrorOccurred(const QString& errorMessage)
+{
+	m_statusLabel->setText(tr("Статус: %1").arg(errorMessage));
+	m_statusLabel->setStyleSheet(QStringLiteral("color: red; padding: 4px;"));
 }
 
 

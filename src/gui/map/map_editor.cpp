@@ -168,7 +168,7 @@
 #include "undo/undo.h"
 #include "undo/undo_manager.h"
 #include "util/backports.h" // IWYU pragma: keep
-
+#include "sensors/sensors_settings_page.h"
 #ifdef MAPPER_USE_GDAL
 #include "gdal/ogr_template.h"
 #endif
@@ -338,6 +338,9 @@ MapEditorController::~MapEditorController()
 	delete compass_display;
 	delete gps_marker_display;
 	delete map;
+	delete toolbar_advanced_editing;
+	delete toolbar_mapparts;
+	delete toolbar_ble_altimeter;
 }
 
 bool MapEditorController::menuBarVisible()
@@ -851,6 +854,16 @@ void MapEditorController::attach(MainWindow* window)
 		// Set the coordinates display mode
 		map_widget->setCoordsDisplay(MapWidget::MAP_COORDS);
 	}
+
+
+
+		auto* ble_client = SensorsSettingsPage::bleClient();
+connect(ble_client, &BleAltimeterClient::connectionStateChanged,
+        this, &MapEditorController::bleConnectionStateChanged, Qt::UniqueConnection);
+connect(ble_client, &BleAltimeterClient::dataReceived,
+        this, &MapEditorController::bleDataReceived, Qt::UniqueConnection);
+
+
 }
 
 QAction* MapEditorController::newAction(const char* id, const QString &tr_text, QObject* receiver, const char* slot, const char* icon, const QString& tr_tip, const char* whats_this_link)
@@ -1402,7 +1415,37 @@ void MapEditorController::createMenuAndToolbars()
 	toolbar_advanced_editing->addAction(boolean_intersection_act);
 	toolbar_advanced_editing->addAction(boolean_difference_act);
 	toolbar_advanced_editing->addAction(boolean_xor_act);
+	// ... код toolbar_advanced_editing ...
 	toolbar_advanced_editing->addAction(boolean_merge_holes_act);
+
+	// === BLE Altimeter toolbar (3-й уровень сверху) ===
+	window->addToolBarBreak();
+	toolbar_ble_altimeter = window->addToolBar(tr("BLE Altimeter"));
+	toolbar_ble_altimeter->setObjectName(QString::fromLatin1("BLE Altimeter toolbar"));
+
+	m_bleAltitudeLabel = new QLabel(tr("Alt: --- m"), toolbar_ble_altimeter);
+	m_bleDeltaLabel    = new QLabel(tr("Δ: --- m"), toolbar_ble_altimeter);
+	m_bleRtkLabel      = new QLabel(tr("RTK: ---"), toolbar_ble_altimeter);
+	m_bleSatLabel      = new QLabel(tr("Sat: --"), toolbar_ble_altimeter);
+	m_bleTimerLabel    = new QLabel(tr("T: --"), toolbar_ble_altimeter);
+	m_bleErrorLabel    = new QLabel(tr("Err: ---"), toolbar_ble_altimeter);
+
+	for (auto* lbl : {m_bleAltitudeLabel, m_bleDeltaLabel, m_bleRtkLabel, m_bleSatLabel, m_bleTimerLabel, m_bleErrorLabel})
+	{
+		lbl->setMargin(4);
+		toolbar_ble_altimeter->addWidget(lbl);
+		if (lbl != m_bleErrorLabel)
+			toolbar_ble_altimeter->addSeparator();
+	}
+
+	// По умолчанию панель скрыта/неактивна до успешного подключения ровера
+	toolbar_ble_altimeter->setVisible(false);
+	toolbar_ble_altimeter->setEnabled(false);
+	// ===================================================
+
+
+	// ... далее ваш существующий код ...
+
 	
 	toolbars_menu->addAction(main_toolbar->toggleViewAction());
 	toolbars_menu->addAction(toolbar_view->toggleViewAction());
@@ -1668,7 +1711,35 @@ void MapEditorController::createMobileGUI()
 	bottom_action_bar->setToUseOverflowActionFrom(top_action_bar);
 	
 	top_action_bar->setParent(map_widget);
-	
+
+	// === BLE Altimeter panel (для Android / mobile_mode) ===
+	m_blePanelWidget = new QWidget(map_widget);
+	m_blePanelWidget->setAutoFillBackground(true);
+	m_blePanelWidget->setStyleSheet(QStringLiteral(
+		"QWidget { background-color: rgba(30, 30, 30, 210); color: white; border-radius: 4px; }"
+		"QLabel { background: transparent; padding: 2px 6px; font-weight: bold; }"
+	));
+	auto* ble_layout = new QHBoxLayout(m_blePanelWidget);
+	ble_layout->setContentsMargins(6, 2, 6, 2);
+	ble_layout->setSpacing(6);
+
+	m_bleAltitudeLabel = new QLabel(tr("Alt: --- m"), m_blePanelWidget);
+	m_bleDeltaLabel    = new QLabel(tr("Δ: --- m"), m_blePanelWidget);
+	m_bleRtkLabel      = new QLabel(tr("RTK: ---"), m_blePanelWidget);
+	m_bleSatLabel      = new QLabel(tr("Sat: --"), m_blePanelWidget);
+	m_bleTimerLabel    = new QLabel(tr("T: --"), m_blePanelWidget);
+	m_bleErrorLabel    = new QLabel(tr("Err: ---"), m_blePanelWidget);
+
+	for (auto* lbl : {m_bleAltitudeLabel, m_bleDeltaLabel, m_bleRtkLabel, m_bleSatLabel, m_bleTimerLabel, m_bleErrorLabel})
+		ble_layout->addWidget(lbl);
+
+	// Позиционируем сразу под 2-рядным top_action_bar (3-й уровень сверху)
+	m_blePanelWidget->adjustSize();
+	m_blePanelWidget->move(4, top_action_bar->height() + 4);
+	m_blePanelWidget->setVisible(false);
+	m_blePanelWidget->setEnabled(false);
+	// ========================================================
+
 	auto* container_widget = new QWidget();
 	auto* layout = new QVBoxLayout();
 	layout->setMargin(0);
@@ -1677,6 +1748,8 @@ void MapEditorController::createMobileGUI()
 	layout->addWidget(bottom_action_bar);
 	container_widget->setLayout(layout);
 	window->setCentralWidget(container_widget);
+
+
 }
 
 void MapEditorController::detach()
@@ -3785,6 +3858,9 @@ void MapEditorController::hideTopActionBar()
 	show_top_bar_button->raise();
 	
 	compass_display->move(show_top_bar_button->size().width(), 0);
+	if (m_blePanelWidget)
+	m_blePanelWidget->move(4, show_top_bar_button->height() + 4);
+
 }
 
 void MapEditorController::showTopActionBar()
@@ -3794,6 +3870,9 @@ void MapEditorController::showTopActionBar()
 	top_action_bar->raise();
 	
 	compass_display->move(0, top_action_bar->size().height());
+	if (m_blePanelWidget)
+	m_blePanelWidget->move(4, top_action_bar->height() + 4);
+
 }
 
 void MapEditorController::mobileSymbolSelectorClicked()
@@ -4452,4 +4531,61 @@ void MapEditorToolAction::triggeredImpl(bool checked)
 }
 
 
-}  // namespace OpenOrienteering
+void MapEditorController::bleConnectionStateChanged(bool isConnected)
+{
+    if (toolbar_ble_altimeter)
+    {
+        toolbar_ble_altimeter->setVisible(isConnected);
+        toolbar_ble_altimeter->setEnabled(isConnected);
+    }
+
+    if (m_blePanelWidget)
+    {
+        if (isConnected && top_action_bar)
+        {
+            m_blePanelWidget->adjustSize();
+            const int top_y = top_action_bar->isVisible() ? top_action_bar->height() : show_top_bar_button->height();
+            m_blePanelWidget->move(4, top_y + 4);
+        }
+        m_blePanelWidget->setVisible(isConnected);
+        m_blePanelWidget->setEnabled(isConnected);
+    }
+
+    if (!isConnected && m_bleAltitudeLabel)
+    {
+        m_bleAltitudeLabel->setText(tr("Alt: --- m"));
+        m_bleDeltaLabel->setText(tr("Δ: --- m"));
+        m_bleRtkLabel->setText(tr("RTK: ---"));
+        m_bleSatLabel->setText(tr("Sat: --"));
+        m_bleTimerLabel->setText(tr("T: --"));
+        m_bleErrorLabel->setText(tr("Err: ---"));
+    }
+}
+
+void MapEditorController::bleDataReceived(const ::AltimeterData& data)
+{
+    if (!m_bleAltitudeLabel)
+        return;
+
+    // Если ровер уже шлёт пакеты, гарантируем, что панель активирована
+    if ((toolbar_ble_altimeter && !toolbar_ble_altimeter->isVisible())
+        || (m_blePanelWidget && !m_blePanelWidget->isVisible()))
+    {
+        bleConnectionStateChanged(true);
+    }
+
+    const QString sign = (data.signFlag == 1) ? QStringLiteral("+")
+                       : (data.signFlag == 0) ? QStringLiteral("-")
+                                              : QString{};
+
+    m_bleAltitudeLabel->setText(tr("Alt: %1 m").arg(data.altitude));
+    m_bleDeltaLabel->setText(tr("Δ: %1%2 m").arg(sign, data.delta));
+    m_bleRtkLabel->setText(tr("RTK: %1").arg(data.rtkQuality));
+    m_bleSatLabel->setText(tr("Sat: %1").arg(data.satCount));
+    m_bleTimerLabel->setText(tr("T: %1").arg(data.timer));
+    m_bleErrorLabel->setText(tr("Err: %1").arg(data.altError));
+
+    if (m_blePanelWidget && m_blePanelWidget->isVisible())
+        m_blePanelWidget->adjustSize();
+}
+}

@@ -19,7 +19,7 @@
 
 find_package(Qt5Core REQUIRED)
 find_package(Qt5Widgets REQUIRED)
-
+find_package(Qt5Bluetooth REQUIRED)
 if(ANDROID)
 	find_package(Qt5AndroidExtras REQUIRED)
 else()
@@ -326,6 +326,7 @@ foreach(lib
   scaling-icon-engine
   Qt5::AndroidExtras
   Qt5::Network
+  Qt5::Bluetooth
 )
 	if(TARGET ${lib})
 		target_link_libraries(Mapper_Common ${lib})

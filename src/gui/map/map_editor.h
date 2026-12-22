@@ -35,7 +35,7 @@
 
 #include "core/map.h"
 #include "gui/main_window_controller.h"
-
+#include "sensors/ble_altimeter_client.h"
 class QAction;
 class QByteArray;
 class QComboBox;
@@ -503,7 +503,9 @@ public slots:
 	void alignMapWithNorth(bool enable);
 	/** Called regularly after enabled with alignMapWithNorth() to update the map rotation. */
 	void alignMapWithNorthUpdate();
+
 	
+
 	/** For mobile UI: hides the top action bar. */
 	void hideTopActionBar();
 	/** For mobile UI: shows the top action bar again after hiding it. */
@@ -656,9 +658,14 @@ protected slots:
 	 */
 	void updateMapPartsUI();
 	
+private slots:
+	void bleConnectionStateChanged(bool isConnected);
+	void bleDataReceived(const ::AltimeterData& data);
+
 private:
 	void setMapAndView(Map* map, MapView* map_view);
-	
+
+
 	/// Updates enabled state of all widgets
 	void updateWidgets();
 	
@@ -847,6 +854,18 @@ private:
 	QToolBar* toolbar_advanced_editing;
 	QToolBar* toolbar_mapparts = nullptr;
 	
+	QToolBar* toolbar_ble_altimeter = nullptr;
+	QWidget* m_blePanelWidget = nullptr;
+	QLabel* m_bleAltitudeLabel = nullptr;
+	QLabel* m_bleRtkLabel = nullptr;
+	QLabel* m_bleSatLabel = nullptr;
+	QLabel* m_bleDeltaLabel = nullptr;
+	QLabel* m_bleTimerLabel = nullptr;
+	QLabel* m_bleErrorLabel = nullptr;
+
+
+
+
 	// For mobile UI
 	ActionGridBar* bottom_action_bar = nullptr;
 	ActionGridBar* top_action_bar = nullptr;
