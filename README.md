@@ -1,46 +1,43 @@
-# OpenOrienteering Mapper
+OpenOrienteering Mapper (Android BLE Altimeter Edition)
 
-![Mapper Screenshot](https://www.openorienteering.org/mapper-manual/pages/images/main_window.png)
+Неофициальная модификация (форк) оригинального проекта OpenOrienteering Mapper, адаптированная для полевой рисовки спортивных карт на Android с использованием внешнего Bluetooth-альтиметра (BLE-ровера).
+Unofficial fork of OpenOrienteering Mapper, customized for field orienteering mapping on Android with external BLE altimeter / rover support.
 
-OpenOrienteering Mapper is an orienteering mapmaking program and provides
-a free and open source alternative to existing commercial software.
-OpenOrienteering Mapper runs on Android, Windows, macOS and Linux.
-
- - [Mapper Homepage](https://www.openorienteering.org/apps/mapper/)
- - [Manual](https://www.openorienteering.org/mapper-manual/)
- - [Downloads](https://github.com/OpenOrienteering/mapper/releases)
- - [OpenOrienteering Blog](https://www.openorienteering.org/)
+Основные доработки / Key Modifications
 
 
-## Reporting Issues and Asking for Help
+🇷🇺 На русском
 
-Issues and possible improvements can be posted to our public [Ticket system](https://github.com/OpenOrienteering/mapper/issues).
-Please make sure you provide all relevant information about your problem or idea.
+• Поддержка внешнего BLE-альтиметра (ровера): реализован прием и обработка данных о высоте, дельте превышений, качестве RTK-сигнала и количестве спутников по протоколу Bluetooth Low Energy (BLE Notify).
+• Оптимизация мобильного интерфейса (Android UI): убраны дублирующие и лишние кнопки с главного экрана для увеличения рабочей области карты на экране смартфона.
+• Сборка под современные устройства (arm64-v8a): проект настроен и скомпилирован под 64-битную архитектуру Android (aarch64).
 
+🇬🇧 In English
 
-## Contributing
+• External BLE Altimeter / Rover Support: added Bluetooth Low Energy (BLE Notify) integration to receive real-time altitude, elevation delta, RTK quality status, and satellite count.
+• Streamlined Mobile UI: removed redundant buttons in the mobile edition to maximize map canvas space on smartphone screens.
+• Modern Android Architecture (arm64-v8a): configured and built for 64-bit Android devices (aarch64).
 
-### Translating
+Скачивание и установка / Download & Installation
 
-Translations can be edited online on [Weblate](https://hosted.weblate.org/projects/openorienteering/mapper/). You can register/login with your Github account. Find out more about translation in our [wiki](https://github.com/OpenOrienteering/mapper/wiki/Translation).
+Готовые установочные файлы (.apk) для Android доступны во вкладке Releases.
+1. Перейдите в раздел Releases и скачайте актуальный .apk файл из блока Assets.
+2. На Android-устройстве разрешите установку приложений из неизвестных источников.
+3. Установите приложение.
+(Pre-built .apk packages for Android are available on the Releases page.)
 
+Обратная связь / Issues & Support
 
-### Writing Documentation
+Эта сборка является самостоятельной модификацией и не поддерживается разработчиками оригинального OpenOrienteering Mapper.
+• По вопросам, связанным с работой BLE-альтиметра и этой версии, создавайте обращения в разделе Issues данного репозитория.
+• Оригинальная документация и руководство пользователя доступны на официальном сайте OpenOrienteering.
 
-The Mapper manual lives in its [own repository](https://github.com/OpenOrienteering/mapper-manual)
-which contains all information for you to get started.
+Сборка из исходного кода / Building from Source
 
+Базовые инструкции по сборке проекта для различных платформ приведены в файле INSTALL.md. Для сборки под Android требуется Qt5 for Android, Android SDK и NDK.
 
-### Writing Code
+Лицензия / License
 
-For building Mapper from source see [`INSTALL.md`](https://github.com/OpenOrienteering/mapper/blob/master/INSTALL.md).
-Pull requests are very welcome.
-
- - [Issue tracker](https://github.com/OpenOrienteering/mapper/issues)
- - [API documentation](https://www.openorienteering.org/api-docs/mapper/)
- - [Developer wiki](https://github.com/OpenOrienteering/mapper/wiki)
-
-
-## License
-
-Mapper is licensed under the [GNU GENERAL PUBLIC LICENSE Version 3](https://www.gnu.org/licenses/gpl.html).
+Данный проект, как и оригинальный OpenOrienteering Mapper, распространяется на условиях лицензии GNU General Public License v3.0 (GPL-3.0). Полный текст лицензии находится в файле COPYING.
+• Original Copyright © 2012–2025 OpenOrienteering contributors (Thomas Schöps, Kai Pastor, and others).
+• Modifications Copyright © 2026 Ernst Sultanbekov (SultanInUfa).
